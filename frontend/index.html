@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PyRootTrace — Neuro-Symbolic Python Tutor</title>
+  <style>
+    :root {
+      --bg: #0f172a; --panel: #1e293b; --border: #334155;
+      --text: #e2e8f0; --muted: #94a3b8; --accent: #38bdf8;
+      --green: #22c55e; --red: #ef4444; --amber: #f59e0b;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 18px; background: #020617; border-bottom: 1px solid var(--border);
+    }
+    header h1 { margin: 0; font-size: 16px; color: var(--accent); letter-spacing: 0.4px; }
+    .controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    select, input, button {
+      background: var(--panel); color: var(--text); border: 1px solid var(--border);
+      border-radius: 6px; padding: 6px 10px; font-size: 13px;
+    }
+    button { cursor: pointer; font-weight: 600; }
+    button.primary { background: #0284c7; border-color: #0284c7; color: #fff; }
+    button.primary:disabled { opacity: 0.5; cursor: wait; }
+    button.success { background: #15803d; border-color: #15803d; color: #fff; }
+    button.ghost { background: transparent; }
+    button.tab-active { background: var(--accent); color: #020617; border-color: var(--accent); }
+    main { flex: 1; display: grid; grid-template-columns: 1.15fr 0.85fr; min-height: 0; }
+    .pane { display: flex; flex-direction: column; padding: 14px; overflow-y: auto; gap: 12px; }
+    .pane-right { border-left: 1px solid var(--border); background: #0b1220; }
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 12px;
+    }
+    .card h3 { margin: 0 0 8px 0; font-size: 13px; text-transform: uppercase; color: var(--muted); letter-spacing: 0.6px; }
+    #editor-wrap { height: 290px; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+    #fallback-editor {
+      display: none; width: 100%; height: 100%; background: #1e1e1e; color: #d4d4d4;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; padding: 10px; border: none;
+    }
+    .badge {
+      display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;
+    }
+    .b-red { background: rgba(239,68,68,0.2); color: #fca5a5; border: 1px solid var(--red); }
+    .b-green { background: rgba(34,197,94,0.2); color: #86efac; border: 1px solid var(--green); }
+    .b-amber { background: rgba(245,158,11,0.2); color: #fcd34d; border: 1px solid var(--amber); }
+    .b-blue { background: rgba(56,189,248,0.2); color: #7dd3fc; border: 1px solid var(--accent); }
+    .nudge-box {
+      border-left: 4px solid var(--amber); background: rgba(245,158,11,0.1);
+      padding: 10px 12px; border-radius: 4px; font-size: 14px; line-height: 1.45;
+    }
+    .bar-row { margin-bottom: 8px; }
+    .bar-label { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 3px; }
+    .bar-track { height: 8px; background: #0f172a; border-radius: 99px; position: relative; overflow: hidden; }
+    .bar-fill { height: 100%; transition: width 0.4s ease; }
+    .bar-thresh { position: absolute; left: 15%; top: 0; bottom: 0; width: 2px; background: var(--green); opacity: 0.8; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; font-family: ui-monospace, Menlo, monospace; }
+    th, td { text-align: left; padding: 5px 6px; border-bottom: 1px solid #1e293b; vertical-align: top; }
+    th { color: var(--muted); }
+    pre {
+      background: #020617; padding: 8px; border-radius: 6px; overflow-x: auto;
+      font-size: 12px; margin: 6px 0 0 0; border: 1px solid var(--border);
+    }
+    .custom-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .custom-grid textarea {
+      grid-column: span 2; background: #0f172a; color: var(--text); border: 1px solid var(--border);
+      border-radius: 6px; padding: 8px; font-family: ui-monospace, Menlo, monospace; font-size: 12px; height: 78px;
+    }
+    .hidden { display: none !important; }
+    .sig-item { font-family: ui-monospace, Menlo, monospace; font-size: 12px; padding: 5px 8px; background: #0f172a; border-radius: 4px; margin-bottom: 5px; border-left: 3px solid var(--accent); }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>PyRootTrace // Neuro-Symbolic Python Tutor</h1>
+    <div class="controls">
+      <button id="tab-guided" class="tab-active" onclick="setMode('guided')">Guided Practice</button>
+      <button id="tab-custom" class="ghost" onclick="setMode('custom')">Custom Code Tester</button>
+      <span style="color:var(--muted);font-size:12px;">User:</span>
+      <input id="user-id" value="demo_student" style="width:120px;" onchange="loadProfile()" />
+      <button class="ghost" onclick="resetProfile()">Reset Session</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- LEFT PANE: PROBLEM + MONACO EDITOR + STUDENT FEEDBACK -->
+    <section class="pane">
+      <div id="guided-bar" class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+          <select id="problem-select" style="flex:1;" onchange="selectProblemById(this.value)"></select>
+          <span id="problem-target-badge" class="badge b-blue"></span>
+        </div>
+        <div id="problem-prompt" style="font-size:14px;line-height:1.5;"></div>
+        <div id="problem-tests" style="margin-top:8px;font-size:12px;color:var(--muted);font-family:monospace;"></div>
+      </div>
+
+      <div id="custom-bar" class="card hidden">
+        <h3>Test Any Custom Python Function &amp; Inputs</h3>
+        <div class="custom-grid">
+          <input id="custom-fn-name" value="sum_range" placeholder="Function name (e.g. sum_range)" />
+          <input id="custom-prompt" value="Return sum of integers from a to b inclusive." placeholder="Problem description" />
+          <textarea id="custom-tests-json">[{"args": [1, 5], "expected": 15}, {"args": [3, 3], "expected": 3}]</textarea>
+        </div>
+        <div style="font-size:11px;color:var(--muted);margin-top:4px;">
+          JSON format: <code>[{"args": [arg1, arg2], "expected": result}, ...]</code>
+        </div>
+      </div>
+
+      <div id="editor-wrap">
+        <textarea id="fallback-editor" spellcheck="false"></textarea>
+      </div>
+
+      <div style="display:flex;gap:10px;align-items:center;">
+        <button id="submit-btn" class="primary" onclick="submitCode()">Run &amp; Diagnose</button>
+        <button id="load-trap-btn" class="success hidden" onclick="loadGeneratedTrap()">Load Targeted Follow-Up Trap -&gt;</button>
+        <span id="status-text" style="font-size:12px;color:var(--muted);"></span>
+      </div>
+
+      <div id="feedback-card" class="card hidden">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <h3 style="margin:0;">Tutor Feedback (No Direct Answers)</h3>
+          <span id="exec-badge" class="badge"></span>
+        </div>
+        <div id="nudge-box" class="nudge-box"></div>
+        <div id="fail-detail" style="margin-top:8px;font-size:12px;font-family:monospace;color:var(--muted);"></div>
+      </div>
+    </section>
+
+    <!-- RIGHT PANE: JUDGE X-RAY DASHBOARD -->
+    <section class="pane pane-right">
+      <div class="card">
+        <h3>Judge X-Ray: Live M-BKT Misconception Beliefs (Green Line = 0.15 Mastery)</h3>
+        <div id="mbkt-bars"></div>
+        <div id="history-count" style="font-size:11px;color:var(--muted);margin-top:6px;"></div>
+      </div>
+
+      <div id="xray-diagnosis" class="card hidden">
+        <h3>1. Neuro-Symbolic Diagnosis &amp; AST Signals</h3>
+        <div id="diag-summary" style="font-size:13px;margin-bottom:8px;"></div>
+        <div id="ast-signals-list"></div>
+      </div>
+
+      <div id="xray-sandbox" class="card hidden">
+        <h3>2. Counterfactual Dual-Solver Sandbox Gate</h3>
+        <div id="sandbox-summary" style="font-size:13px;"></div>
+        <details style="margin-top:8px;">
+          <summary style="cursor:pointer;font-size:12px;color:var(--accent);">Inspect Hidden Canonical vs. Buggy Simulation Solvers</summary>
+          <div style="font-size:11px;color:var(--green);margin-top:6px;">Canonical Solution (Must Pass 100%):</div>
+          <pre id="xray-canon"></pre>
+          <div style="font-size:11px;color:var(--red);margin-top:6px;">Buggy Simulation (Must Fail Trap Case):</div>
+          <pre id="xray-buggy"></pre>
+        </details>
+      </div>
+
+      <div id="xray-trace" class="card hidden">
+        <h3>3. sys.settrace Execution Variable Trace (First Failing Test)</h3>
+        <div style="max-height:240px;overflow-y:auto;">
+          <table>
+            <thead><tr><th>Line</th><th>Code</th><th>Locals Snapshot</th></tr></thead>
+            <tbody id="trace-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.58.0/min/vs/loader.min.js"></script>
+  <script>
+    let editor = null;
+    let mode = 'guided';
+    let problemsById = {};
+    let currentProblem = null;
+    let pendingTrapProblem = null;
+
+    const MISC_LABELS = {
+      M1_PREMATURE_RETURN: 'M1: Premature Loop Return',
+      M2_MUTATION_ALIASING: 'M2: List Mutation / Aliasing',
+      M3_BOUNDARY_OFF_BY_ONE: 'M3: Boundary Off-by-One',
+      M4_INPLACE_NONETYPE: 'M4: In-Place NoneType / Print',
+      M5_ACCUMULATOR_RESET: 'M5: Accumulator Reset',
+    };
+
+    function escapeHtml(s) {
+      return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    function getCode() {
+      return editor ? editor.getValue() : document.getElementById('fallback-editor').value;
+    }
+
+    function setCode(code) {
+      if (editor) editor.setValue(code);
+      else document.getElementById('fallback-editor').value = code;
+    }
+
+    function initEditor() {
+      if (typeof require === 'undefined') {
+        document.getElementById('fallback-editor').style.display = 'block';
+        loadProblems();
+        loadProfile();
+        return;
+      }
+      require.config({ paths: { vs: 'https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.58.0/min/vs' } });
+      require(['vs/editor/editor.main'], () => {
+        editor = monaco.editor.create(document.getElementById('editor-wrap'), {
+          value: '# Loading starter problem...\n',
+          language: 'python',
+          theme: 'vs-dark',
+          minimap: { enabled: false },
+          fontSize: 14,
+          automaticLayout: true,
+        });
+        loadProblems();
+        loadProfile();
+      });
+    }
+
+    function setMode(nextMode) {
+      mode = nextMode;
+      document.getElementById('guided-bar').classList.toggle('hidden', mode !== 'guided');
+      document.getElementById('custom-bar').classList.toggle('hidden', mode !== 'custom');
+      document.getElementById('tab-guided').className = mode === 'guided' ? 'tab-active' : 'ghost';
+      document.getElementById('tab-custom').className = mode === 'custom' ? 'tab-active' : 'ghost';
+      if (mode === 'custom') {
+        setCode('def sum_range(a, b):\n    total = 0\n    for i in range(a, b):\n        total += i\n    return total\n');
+      } else if (currentProblem) {
+        setCode(currentProblem.starter_code);
+      }
+    }
+
+    async function loadProblems() {
+      const res = await fetch('/problems');
+      const list = await res.json();
+      const sel = document.getElementById('problem-select');
+      sel.innerHTML = '';
+      list.forEach(p => {
+        problemsById[p.problem_id] = p;
+        const opt = document.createElement('option');
+        opt.value = p.problem_id;
+        opt.textContent = `[${p.problem_id}] ${p.title}`;
+        sel.appendChild(opt);
+      });
+      if (list.length > 0) selectProblemById(list[0].problem_id);
+    }
+
+    function selectProblemById(id) {
+      const p = problemsById[id];
+      if (!p) return;
+      currentProblem = p;
+      document.getElementById('problem-select').value = id;
+      document.getElementById('problem-prompt').textContent = p.prompt;
+      document.getElementById('problem-target-badge').textContent = p.target_misconception || 'Diagnostic';
+      const sample = p.test_cases.slice(0, 2).map(tc => `${p.function_name}(${tc.args.map(a => JSON.stringify(a)).join(', ')}) == ${JSON.stringify(tc.expected)}`).join('  |  ');
+      document.getElementById('problem-tests').textContent = 'Sample tests: ' + sample;
+      setCode(p.starter_code);
+    }
+
+    function renderBeliefs(beliefs, totalAttempts = null) {
+      const wrap = document.getElementById('mbkt-bars');
+      wrap.innerHTML = '';
+      Object.entries(MISC_LABELS).forEach(([key, label]) => {
+        const val = beliefs[key] ?? 0.3;
+        const pct = Math.round(val * 100);
+        let color = '#38bdf8';
+        let status = '';
+        if (val >= 0.45) { color = '#ef4444'; status = ' [ACTIVE BUG]'; }
+        else if (val <= 0.15) { color = '#22c55e'; status = ' [REMEDIATED]'; }
+        wrap.innerHTML += `
+          <div class="bar-row">
+            <div class="bar-label">
+              <span>${escapeHtml(label)}<strong style="color:${color}">${status}</strong></span>
+              <span>${val.toFixed(3)}</span>
+            </div>
+            <div class="bar-track">
+              <div class="bar-fill" style="width:${pct}%;background:${color};"></div>
+              <div class="bar-thresh" title="0.15 Remediation Threshold"></div>
+            </div>
+          </div>`;
+      });
+      if (totalAttempts !== null) {
+        document.getElementById('history-count').textContent = `Logged attempts in SQLite: ${totalAttempts}`;
+      }
+    }
+
+    async function loadProfile() {
+      const uid = document.getElementById('user-id').value.trim() || 'demo_student';
+      const res = await fetch(`/profile/${encodeURIComponent(uid)}`);
+      const data = await res.json();
+      renderBeliefs(data.beliefs, data.total_attempts);
+    }
+
+    async function resetProfile() {
+      const uid = document.getElementById('user-id').value.trim() || 'demo_student';
+      await fetch(`/profile/${encodeURIComponent(uid)}/reset`, { method: 'POST' });
+      pendingTrapProblem = null;
+      document.getElementById('load-trap-btn').classList.add('hidden');
+      loadProfile();
+    }
+
+    async function submitCode() {
+      const btn = document.getElementById('submit-btn');
+      const status = document.getElementById('status-text');
+      const uid = document.getElementById('user-id').value.trim() || 'demo_student';
+
+      btn.disabled = true;
+      status.textContent = 'Running sandbox trace + Qwen2.5-Coder diagnosis + dual-solver verification...';
+
+      try {
+        let endpoint = '/submit';
+        let payload = {};
+
+        if (mode === 'guided') {
+          payload = { user_id: uid, problem_id: currentProblem.problem_id, student_code: getCode() };
+        } else {
+          endpoint = '/analyze-custom';
+          const parsedTests = JSON.parse(document.getElementById('custom-tests-json').value);
+          payload = {
+            user_id: uid,
+            function_name: document.getElementById('custom-fn-name').value.trim(),
+            prompt: document.getElementById('custom-prompt').value.trim(),
+            student_code: getCode(),
+            test_cases: parsedTests,
+            generate_followup: true,
+          };
+        }
+
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        if (!res.ok) throw new Error(await res.text());
+        const data = await res.json();
+        renderSubmissionResult(data);
+        loadProfile();
+        status.textContent = 'Done.';
+      } catch (err) {
+        status.textContent = 'Error: ' + err.message;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function renderSubmissionResult(data) {
+      const ex = data.execution;
+      const dg = data.diagnosis;
+
+      // 1. Student Feedback Card
+      document.getElementById('feedback-card').classList.remove('hidden');
+      const badge = document.getElementById('exec-badge');
+      badge.className = 'badge ' + (ex.passed_all ? 'b-green' : 'b-red');
+      badge.textContent = ex.passed_all ? 'ALL TESTS PASSED' : (ex.syntax_error ? 'SYNTAX ERROR' : 'TEST FAILED');
+      document.getElementById('nudge-box').textContent = dg.socratic_nudge;
+
+      const detail = document.getElementById('fail-detail');
+      if (ex.passed_all) {
+        detail.textContent = 'Every test case (including trap edge cases) passed.';
+      } else if (ex.syntax_error || ex.runtime_error) {
+        detail.textContent = `Error: ${ex.syntax_error || ex.runtime_error}`;
+      } else {
+        detail.textContent = `Failed input: ${JSON.stringify(ex.failed_input)} | Expected: ${JSON.stringify(ex.expected_output)} | Got: ${JSON.stringify(ex.actual_output)}`;
+      }
+
+      // 2. Updated M-BKT Bars
+      renderBeliefs(data.updated_mbkt_beliefs);
+
+      // 3. Judge X-Ray: Diagnosis + AST Signals
+      document.getElementById('xray-diagnosis').classList.remove('hidden');
+      document.getElementById('diag-summary').innerHTML = `
+        Primary: <span class="badge b-amber">${escapeHtml(dg.primary_misconception)}</span>
+        &nbsp;Confidence: <strong>${(dg.confidence * 100).toFixed(1)}%</strong>
+        ${dg.evidence_line ? `&nbsp;| Line ${dg.evidence_line}` : ''}
+      `;
+      const sigEl = document.getElementById('ast-signals-list');
+      sigEl.innerHTML = ex.ast_signals.length
+        ? ex.ast_signals.map(s => `<div class="sig-item">${escapeHtml(s)}</div>`).join('')
+        : '<div style="font-size:12px;color:var(--muted);">No static AST red flags triggered (classified via trace + LLM).</div>';
+
+      // 4. Judge X-Ray: Counterfactual Dual-Solver Sandbox
+      const trapBtn = document.getElementById('load-trap-btn');
+      if (data.next_problem) {
+        pendingTrapProblem = data.next_problem;
+        trapBtn.classList.remove('hidden');
+        document.getElementById('xray-sandbox').classList.remove('hidden');
+        const xr = data.generation_xray;
+        document.getElementById('sandbox-summary').innerHTML = `
+          <span class="badge b-green">SANDBOX VERIFIED</span>
+          &nbsp;Next Trap: <strong>${escapeHtml(data.next_problem.title)}</strong><br/>
+          <span style="font-size:12px;color:var(--muted);">
+            Source: ${xr.used_cache ? 'Verified Cache Fallback' : 'Live Qwen2.5-Coder Generation'}
+            | Attempts: ${xr.attempts} | Isolated Trap Cases: ${xr.trap_case_count}
+          </span>
+        `;
+        document.getElementById('xray-canon').textContent = data.next_problem.canonical_solution || '(hidden)';
+        document.getElementById('xray-buggy').textContent = data.next_problem.buggy_simulation || '(hidden)';
+      } else {
+        pendingTrapProblem = null;
+        trapBtn.classList.add('hidden');
+        document.getElementById('xray-sandbox').classList.add('hidden');
+      }
+
+      // 5. Judge X-Ray: Execution Variable Trace
+      const traceCard = document.getElementById('xray-trace');
+      const tbody = document.getElementById('trace-tbody');
+      if (ex.trace_steps && ex.trace_steps.length > 0) {
+        traceCard.classList.remove('hidden');
+        tbody.innerHTML = ex.trace_steps.map(s => `
+          <tr>
+            <td>${s.line_no === -1 ? '...' : s.line_no}</td>
+            <td>${escapeHtml(s.code_line)}</td>
+            <td>${escapeHtml(JSON.stringify(s.locals_snapshot))}</td>
+          </tr>`).join('');
+      } else {
+        traceCard.classList.add('hidden');
+      }
+    }
+
+    function loadGeneratedTrap() {
+      if (!pendingTrapProblem) return;
+      problemsById[pendingTrapProblem.problem_id] = pendingTrapProblem;
+      const sel = document.getElementById('problem-select');
+      const opt = document.createElement('option');
+      opt.value = pendingTrapProblem.problem_id;
+      opt.textContent = `[TRAP] ${pendingTrapProblem.title}`;
+      sel.appendChild(opt);
+      setMode('guided');
+      selectProblemById(pendingTrapProblem.problem_id);
+      document.getElementById('load-trap-btn').classList.add('hidden');
+    }
+
+    initEditor();
+  </script>
+</body>
+</html>

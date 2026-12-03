@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+.DS_Store
+data/pyroottrace.db
+data/pyroottrace.db-shm
+data/pyroottrace.db-wal

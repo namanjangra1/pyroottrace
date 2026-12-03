@@ -1,0 +1,16 @@
+[
+  {
+    "problem_id": "seed_01",
+    "title": "Contains Target Number",
+    "prompt": "Write a function `has_target(nums, target)` that returns True if `target` appears anywhere in the list `nums`, and False otherwise.",
+    "function_name": "has_target",
+    "starter_code": "def has_target(nums, target):\n    # Write your code here\n    pass\n",
+    "target_misconception": "M1_PREMATURE_RETURN",
+    "test_cases": [
+      { "args": [[4, 7, 2], 4], "expected": true, "is_trap_case": false },
+      { "args": [[4, 7, 2], 2], "expected": true, "is_trap_case": true },
+      { "args": [[4, 7, 2], 9], "expected": false, "is_trap_case": false },
+      { "args": [[], 5], "expected": false, "is_trap_case": false }
+    ]
+  }
+]

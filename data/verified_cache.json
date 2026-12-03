@@ -1,0 +1,92 @@
+{
+  "M1_PREMATURE_RETURN": [
+    {
+      "problem_id": "cache_m1_01",
+      "title": "All Sensors Positive",
+      "prompt": "Write a function `all_positive(readings)` that returns True if every number in `readings` is strictly greater than 0, and False otherwise. Return True if the list is empty.",
+      "function_name": "all_positive",
+      "starter_code": "def all_positive(readings):\n    # Write your code here\n    pass\n",
+      "target_misconception": "M1_PREMATURE_RETURN",
+      "canonical_solution": "def all_positive(readings):\n    for r in readings:\n        if r <= 0:\n            return False\n    return True",
+      "buggy_simulation": "def all_positive(readings):\n    for r in readings:\n        if r > 0:\n            return True\n        else:\n            return False\n    return True",
+      "test_cases": [
+        { "args": [[5, -2, 5]], "expected": false, "is_trap_case": true },
+        { "args": [[3, 5, 1]], "expected": true, "is_trap_case": false },
+        { "args": [[3, -2, 5]], "expected": false, "is_trap_case": true },
+        { "args": [[-1, 4]], "expected": false, "is_trap_case": false },
+        { "args": [[]], "expected": true, "is_trap_case": false }
+      ]
+    }
+  ],
+  "M2_MUTATION_ALIASING": [
+    {
+      "problem_id": "cache_m2_01",
+      "title": "Drop Negative Readings",
+      "prompt": "Write a function `drop_negatives(values)` that returns a list containing only the numbers greater than or equal to 0 from `values`, keeping their original order.",
+      "function_name": "drop_negatives",
+      "starter_code": "def drop_negatives(values):\n    # Write your code here\n    pass\n",
+      "target_misconception": "M2_MUTATION_ALIASING",
+      "canonical_solution": "def drop_negatives(values):\n    return [v for v in values if v >= 0]",
+      "buggy_simulation": "def drop_negatives(values):\n    for v in values:\n        if v < 0:\n            values.remove(v)\n    return values",
+      "test_cases": [
+        { "args": [[1, -2, 3]], "expected": [1, 3], "is_trap_case": false },
+        { "args": [[-1, -2, 4, -5]], "expected": [4], "is_trap_case": true },
+        { "args": [[-3, -4]], "expected": [], "is_trap_case": true },
+        { "args": [[0, 2]], "expected": [0, 2], "is_trap_case": false }
+      ]
+    }
+  ],
+  "M3_BOUNDARY_OFF_BY_ONE": [
+    {
+      "problem_id": "cache_m3_01",
+      "title": "Count Even IDs Inclusive",
+      "prompt": "Write a function `count_even_inclusive(start, end)` that returns how many even integers exist from `start` through `end`, including both endpoints.",
+      "function_name": "count_even_inclusive",
+      "starter_code": "def count_even_inclusive(start, end):\n    # Write your code here\n    pass\n",
+      "target_misconception": "M3_BOUNDARY_OFF_BY_ONE",
+      "canonical_solution": "def count_even_inclusive(start, end):\n    count = 0\n    for x in range(start, end + 1):\n        if x % 2 == 0:\n            count += 1\n    return count",
+      "buggy_simulation": "def count_even_inclusive(start, end):\n    count = 0\n    for x in range(start, end):\n        if x % 2 == 0:\n            count += 1\n    return count",
+      "test_cases": [
+        { "args": [2, 5], "expected": 2, "is_trap_case": false },
+        { "args": [2, 6], "expected": 3, "is_trap_case": true },
+        { "args": [1, 4], "expected": 2, "is_trap_case": true },
+        { "args": [4, 4], "expected": 1, "is_trap_case": true }
+      ]
+    }
+  ],
+  "M4_INPLACE_NONETYPE": [
+    {
+      "problem_id": "cache_m4_01",
+      "title": "Reverse Playlist Order",
+      "prompt": "Write a function `reverse_playlist(tracks)` that returns a list of `tracks` in reversed order.",
+      "function_name": "reverse_playlist",
+      "starter_code": "def reverse_playlist(tracks):\n    # Write your code here\n    pass\n",
+      "target_misconception": "M4_INPLACE_NONETYPE",
+      "canonical_solution": "def reverse_playlist(tracks):\n    return list(reversed(tracks))",
+      "buggy_simulation": "def reverse_playlist(tracks):\n    result = tracks.reverse()\n    return result",
+      "test_cases": [
+        { "args": [["a", "b", "c"]], "expected": ["c", "b", "a"], "is_trap_case": true },
+        { "args": [[1, 2]], "expected": [2, 1], "is_trap_case": true },
+        { "args": [[]], "expected": [], "is_trap_case": true }
+      ]
+    }
+  ],
+  "M5_ACCUMULATOR_RESET": [
+    {
+      "problem_id": "cache_m5_01",
+      "title": "Total Passing Scores",
+      "prompt": "Write a function `total_passing_scores(scores, cutoff)` that returns the sum of all numbers in `scores` that are greater than or equal to `cutoff`.",
+      "function_name": "total_passing_scores",
+      "starter_code": "def total_passing_scores(scores, cutoff):\n    # Write your code here\n    pass\n",
+      "target_misconception": "M5_ACCUMULATOR_RESET",
+      "canonical_solution": "def total_passing_scores(scores, cutoff):\n    total = 0\n    for s in scores:\n        if s >= cutoff:\n            total += s\n    return total",
+      "buggy_simulation": "def total_passing_scores(scores, cutoff):\n    total = 0\n    for s in scores:\n        total = 0\n        if s >= cutoff:\n            total += s\n    return total",
+      "test_cases": [
+        { "args": [[80], 50], "expected": 80, "is_trap_case": false },
+        { "args": [[60, 75, 40], 50], "expected": 135, "is_trap_case": true },
+        { "args": [[50, 60], 50], "expected": 110, "is_trap_case": true },
+        { "args": [[], 50], "expected": 0, "is_trap_case": false }
+      ]
+    }
+  ]
+}
