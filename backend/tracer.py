@@ -131,6 +131,7 @@ def analyze_ast(student_code: str, function_name: str) -> List[str]:
 
         # --- M2: Mutating a List While Iterating Over It ---
         if isinstance(node, ast.For) and isinstance(node.iter, ast.Name):
+            iter_name = node.iter.id  # this change <-- MUST be defined first
             if isinstance(node.target, ast.Name):
                 loop_var = node.target.id
                 for sub in ast.walk(node):
@@ -152,7 +153,7 @@ def analyze_ast(student_code: str, function_name: str) -> List[str]:
                                     f"M1_PREMATURE_RETURN: Line {sub.lineno} checks '{loop_var} == {iter_name}[-1]' "
                                     f"to return early—fails if the last value appears earlier in '{iter_name}'."
                                 )
-            iter_name = node.iter.id
+            #iter_name = node.iter.id
             for sub in ast.walk(node):
                 if isinstance(sub, ast.Call) and isinstance(sub.func, ast.Attribute):
                     if isinstance(sub.func.value, ast.Name) and sub.func.value.id == iter_name and sub.func.attr in ITER_MUTATORS:
