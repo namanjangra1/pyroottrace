@@ -226,6 +226,7 @@ This is a **Monte-Carlo simulation of students, not a human study**. The CDR inp
 ```text
 pyroottrace/
 ├── backend/
+|   ├── __init__.py
 │   ├── schemas.py        
 │   ├── tracer.py         
 │   ├── classifier.py     
@@ -239,12 +240,17 @@ pyroottrace/
 │   └── index.html        
 ├── eval/
 │   └── eval_benchmark.py 
-├── tests/                
+├── tests/
+|   ├── test_api.py    
+│   ├── test_classifier.py      
+│   ├── test_generator.py           
+│   └── test_tracer.py                 
 ├── docs/xray.png         
 ├── Dockerfile
-├── pytest.ini
+├── .gitignore
 ├── requirements.txt
 ├── LICENSE
+├── README.md
 └── .env.example
 ```
 
